@@ -1,0 +1,96 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Shopify Session Storage ─────────────────────────────────────────────────
+model Session {
+  id          String    @id
+  shop        String
+  state       String
+  isOnline    Boolean   @default(false)
+  scope       String?
+  expires     DateTime?
+  accessToken String
+  userId      BigInt?
+  firstName   String?
+  lastName    String?
+  email       String?
+  accountOwner Boolean  @default(false)
+  locale      String?
+  collaborator Boolean? @default(false)
+  emailVerified Boolean? @default(false)
+}
+
+// ─── Imported Products ────────────────────────────────────────────────────────
+model ImportedProduct {
+  id              String    @id @default(cuid())
+  shop            String    // mystore.myshopify.com
+  shopifyId       String    @unique  // gid://shopify/Product/123
+  asin            String
+  amazonUrl       String
+  title           String
+  amazonPrice     Float
+  shopifyPrice    Float
+  imageUrl        String?
+  brand           String?
+  rating          Float?
+  totalReviews    Int?
+  variantCount    Int       @default(1)
+  affiliateTag    String?
+
+  // Sync config
+  autoSync        Boolean   @default(false)
+  syncFrequency   String    @default("daily")   // hourly / daily / weekly
+  lastSyncAt      DateTime?
+  nextSyncAt      DateTime?
+
+  // Status
+  status          String    @default("active")  // active / paused / deleted
+  syncStatus      String    @default("ok")       // ok / error / pending
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([shop])
+  @@index([shop, autoSync])
+  @@index([nextSyncAt])
+}
+
+// ─── Import Jobs (for bulk / async) ──────────────────────────────────────────
+model ImportJob {
+  id          String    @id @default(cuid())
+  shop        String
+  urls        String[]
+  status      String    @default("pending")  // pending/running/done/failed
+  total       Int       @default(0)
+  completed   Int       @default(0)
+  failed      Int       @default(0)
+  errors      Json?     @default("[]")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([shop])
+  @@index([status])
+}
+
+// ─── Per-Shop Settings ────────────────────────────────────────────────────────
+model Settings {
+  id              String   @id @default(cuid())
+  shop            String   @unique
+  scraperApiKey   String?
+  defaultMarkup   Float    @default(20)        // 20 = 20%
+  markupType      String   @default("percent") // percent / fixed
+  defaultCollId   String?  // Shopify collection GID
+  defaultCollName String?
+  affiliateTag    String?
+  syncEnabled     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

@@ -1,0 +1,69 @@
+# shopify.app.toml
+# Shopify App Configuration
+
+name = "Amazon Importer"
+client_id = "{{ env.SHOPIFY_API_KEY }}"
+application_url = "{{ env.SHOPIFY_APP_URL }}"
+embedded = true
+handle = "amazon-importer"
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = "{{ env.SHOPIFY_SHOP }}"
+include_config_on_deploy = true
+
+[access_scopes]
+# Required scopes for product management
+scopes = "read_products,write_products,read_publications,write_publications"
+
+[auth]
+redirect_urls = [
+  "{{ env.SHOPIFY_APP_URL }}/auth/callback",
+  "{{ env.SHOPIFY_APP_URL }}/auth/shopify/callback",
+  "{{ env.SHOPIFY_APP_URL }}/api/auth/callback",
+]
+
+[session_tokens]
+format = "jwt"
+
+[pos]
+embedded = false
+
+[webhooks]
+api_version = "2025-10"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/uninstalled"]
+  uri = "/webhooks"
+
+  [[webhooks.subscriptions]]
+  topics = ["products/delete"]
+  uri = "/webhooks"
+
+  # GDPR mandatory webhooks
+  [[webhooks.subscriptions]]
+  topics = ["customers/data_request"]
+  uri = "/webhooks"
+
+  [[webhooks.subscriptions]]
+  topics = ["customers/redact"]
+  uri = "/webhooks"
+
+  [[webhooks.subscriptions]]
+  topics = ["shop/redact"]
+  uri = "/webhooks"
+
+[billing]
+  [[billing.subscription]]
+  name = "Basic"
+  price = 9.99
+  currency_code = "USD"
+  interval = "EVERY_30_DAYS"
+  trial_days = 7
+
+  [[billing.subscription]]
+  name = "Pro"
+  price = 24.99
+  currency_code = "USD"
+  interval = "EVERY_30_DAYS"
+  trial_days = 7
