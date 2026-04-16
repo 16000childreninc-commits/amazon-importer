@@ -1,22 +1,17 @@
-// vite.config.js
 import { vitePlugin as remix } from "@remix-run/dev";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-// Related: https://github.com/remix-run/remix/issues/7786
-if (
-  process.env.HOST &&
-  (!process.env.SHOPIFY_APP_URL ||
-    process.env.SHOPIFY_APP_URL === process.env.HOST)
-) {
-  process.env.SHOPIFY_APP_URL = process.env.HOST;
-  delete process.env.HOST;
+const appUrl = process.env.SHOPIFY_APP_URL || "http://localhost:3000";
+
+let host;
+try {
+  host = new URL(appUrl).hostname;
+} catch {
+  host = "localhost";
 }
 
-const host = new URL(process.env.SHOPIFY_APP_URL || "http://localhost")
-  .hostname;
 let hmrConfig;
-
 if (host === "localhost") {
   hmrConfig = {
     protocol: "ws",
@@ -37,9 +32,7 @@ export default defineConfig({
   server: {
     port: Number(process.env.PORT || 3000),
     hmr: hmrConfig,
-    fs: {
-      allow: ["app", "node_modules"],
-    },
+    fs: { allow: ["app", "node_modules"] },
   },
   plugins: [
     remix({
@@ -54,10 +47,6 @@ export default defineConfig({
     }),
     tsconfigPaths(),
   ],
-  build: {
-    assetsInlineLimit: 0,
-  },
-  optimizeDeps: {
-    include: ["@shopify/polaris"],
-  },
+  build: { assetsInlineLimit: 0 },
+  optimizeDeps: { include: ["@shopify/polaris"] },
 });
